@@ -18,6 +18,14 @@ dev = [
     "jupyterlab>=4.0",
     "ipykernel>=6.29",
     "nbconvert>=7.0",
+    "ruff>=0.17.7",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "hypothesis>=6.177.0",
+    "pre-commit>=4.7.0",
+    "pandas-stubs>=3.1.2.261202",
+    "scipy-stubs>=1.17.1.5",
 ]
 
 [build-system]
@@ -26,3 +34,34 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# ---------------------------------------------------------------- tooling
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]
+extend-exclude = ["notebooks"]  # notebooks are analysis, not production code
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I import order, B bugbear, UP modern syntax,
+# N naming, SIM simplifications, NPY numpy-specific, PD pandas-specific
+select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "NPY", "PD"]
+ignore = [
+    "N803", "N806",  # allow X, Y as variable names (ML convention)
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]  # scikit-learn ships no type information
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["slow: takes more than a few seconds (deselect with -m 'not slow')"]
+
+[tool.coverage.run]
+source = ["mediaopt"]
