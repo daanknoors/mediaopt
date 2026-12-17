@@ -52,7 +52,7 @@ Day-to-day commands:
 | Run any command in the environment | `uv run <command>` (e.g. `uv run python`) |
 | Update the lockfile after editing `pyproject.toml` | `uv lock` |
 
-In VS Code or another editor, select `.venv/bin/python` as the interpreter or kernel.
+In VS Code, install the recommended extensions when prompted (Ruff, Rewrap). The workspace settings in `.vscode/` then use `.venv` as the interpreter and format and lint Python on save. In another editor, select `.venv/bin/python` as the interpreter or kernel.
 
 The Cosenza data is downloaded automatically on first use from
 [ZacharyCosenza/GradStuff_Cosenza](https://github.com/ZacharyCosenza/GradStuff_Cosenza)
