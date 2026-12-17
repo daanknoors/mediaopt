@@ -18,9 +18,9 @@ def make_gp() -> GaussianProcessRegressor:
     The measured replicate noise of each recipe is added in `fit` (as `alpha`).
     y is already standardised, so no rescaling: the prior mean 0 is the dataset average.
     """
-    kernel = (ConstantKernel(1.0, (0.01, 100))
-              * Matern(length_scale=1.0, length_scale_bounds=(0.05, 100), nu=2.5)
-              + WhiteKernel(noise_level=0.05, noise_level_bounds=(1e-4, 1)))
+    kernel = ConstantKernel(1.0, (0.01, 100)) * Matern(
+        length_scale=1.0, length_scale_bounds=(0.05, 100), nu=2.5
+    ) + WhiteKernel(noise_level=0.05, noise_level_bounds=(1e-4, 1))
     return GaussianProcessRegressor(kernel, n_restarts_optimizer=10, random_state=0)
 
 

@@ -10,12 +10,19 @@ from .data import COLS
 from .model import fit, make_gp, predict
 
 
-def sample_candidates(df: pd.DataFrame, ceiling: float, n_random: int = 20_000, n_local: int = 5_000,
-                      step: float = 0.1, seed: int = 0) -> pd.DataFrame:
+def sample_candidates(
+    df: pd.DataFrame,
+    ceiling: float,
+    n_random: int = 20_000,
+    n_local: int = 5_000,
+    step: float = 0.1,
+    seed: int = 0,
+) -> pd.DataFrame:
     """Candidate recipes within the cost ceiling (all values 0-1, so within concentration limits).
 
     - random: evenly spread over all 14 components (Latin hypercube) -> searches everywhere
-    - local:  small random changes (sd = `step`) to the 5 best measured recipes -> searches finely near what works
+    - local:  small random changes (sd = `step`) to the 5 best measured recipes -> searches finely near what
+      works
     """
     rng = np.random.default_rng(seed)
     n_local = n_local if len(df) else 0
@@ -93,7 +100,7 @@ def recommend(df: pd.DataFrame, ceiling: float, n_exploit: int = 3, n_explore: i
     bench = BASELINE.reset_index(drop=True).assign(role="benchmark", source="baseline")
     out = pd.concat([batch[COLS + ["role", "source"]], bench], ignore_index=True)
     out = score_candidates(gp, out, best)  # re-score all with the same (real-data) model
-    out["low90"] = out["mean"] - 1.645 * out.sd   # 90 % interval for the true growth
+    out["low90"] = out["mean"] - 1.645 * out.sd  # 90 % interval for the true growth
     out["high90"] = out["mean"] + 1.645 * out.sd
     out["cost"] = media_cost(out)
     return out, best
@@ -103,4 +110,3 @@ def random_batch(df: pd.DataFrame, ceiling: float, n: int = 4, seed: int = 1) ->
     """Baseline strategy: n random recipes within the ceiling (no model used to choose)."""
     cand = sample_candidates(df, ceiling, n_local=0, seed=seed)
     return cand.sample(n, random_state=seed).assign(role="random")
-    
