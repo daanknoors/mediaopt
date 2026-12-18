@@ -33,14 +33,17 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 #    and install the locked dependencies plus this package (editable)
 uv sync
 
-# 3. Open the notebooks
+# 3. Activate the Git hooks (once per clone): ruff lints and formats on every commit
+uv run pre-commit install
+
+# 4. Open the notebooks
 uv run jupyter lab notebooks/
 ```
 
 Run all notebooks end to end (headless):
 
 ```bash
-``uv run jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb``
+uv run jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
 
 Day-to-day commands:
@@ -51,8 +54,10 @@ Day-to-day commands:
 | Add a notebook/dev-only dependency | `uv add --dev <package>` |
 | Run any command in the environment | `uv run <command>` (e.g. `uv run python`) |
 | Update the lockfile after editing `pyproject.toml` | `uv lock` |
+| Run the commit checks on all files | `uv run pre-commit run --all-files` |
+| Upgrade ruff (used by the editor, pre-commit and CI) | `uv lock --upgrade-package ruff && uv sync` |
 
-In VS Code or another editor, select `.venv/bin/python` as the interpreter or kernel.
+In VS Code, install the recommended extensions when prompted (Ruff, Rewrap). The workspace settings in `.vscode/` then use `.venv` as the interpreter and format and lint Python on save. In another editor, select `.venv/bin/python` as the interpreter or kernel.
 
 The Cosenza data is downloaded automatically on first use from
 [ZacharyCosenza/GradStuff_Cosenza](https://github.com/ZacharyCosenza/GradStuff_Cosenza)

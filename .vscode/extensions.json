@@ -1,0 +1,8 @@
+{
+    "recommendations": [
+        "charliermarsh.ruff",
+        "dnut.rewrap-revived",
+        "ms-python.mypy-type-checker",
+        "github.vscode-github-actions"
+    ]
+}

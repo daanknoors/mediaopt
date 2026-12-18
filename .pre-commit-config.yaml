@@ -1,0 +1,19 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix            # the command that lints and fixes
+        language: system      # use a program that's already installed, don't download anything
+        types: [python]       # only run on Python files
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format            # the command that formats
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false   # check the whole project, not just the changed files

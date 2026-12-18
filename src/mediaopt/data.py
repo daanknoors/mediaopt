@@ -9,8 +9,10 @@ from pathlib import Path
 
 import pandas as pd
 
-URL = ("https://raw.githubusercontent.com/ZacharyCosenza/GradStuff_Cosenza/"
-       "18e1173b8370a3981e4ee945028cb939465d8011/DBO_Data/")  # pinned version
+URL = (
+    "https://raw.githubusercontent.com/ZacharyCosenza/GradStuff_Cosenza/"
+    "18e1173b8370a3981e4ee945028cb939465d8011/DBO_Data/"
+)  # pinned version
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "cosenza2022" / "raw"
 
 # Column order of the file = Table 1 order: (abbreviation, name, max concentration, unit)
