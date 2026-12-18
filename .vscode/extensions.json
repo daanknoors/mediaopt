@@ -1,6 +1,7 @@
 {
     "recommendations": [
         "charliermarsh.ruff",
-        "dnut.rewrap-revived"
+        "dnut.rewrap-revived",
+        "ms-python.mypy-type-checker"
     ]
 }
