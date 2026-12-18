@@ -45,10 +45,18 @@ def best_so_far(gp, df: pd.DataFrame, ceiling: float) -> float:
 
 
 def expected_improvement(mean, sd, best):
-    """Average amount by which a recipe beats `best`, counting only gains (zero if worse)."""
-    mean, sd = np.asarray(mean), np.asarray(sd)
-    z = (mean - best) / sd
-    return (mean - best) * norm.cdf(z) + sd * norm.pdf(z)
+    """Average amount by which a recipe beats `best`, counting only gains (zero if worse).
+
+    sd = 0 means the model is certain: the gain is then simply max(mean - best, 0).
+    """
+    mean, sd = np.asarray(mean, dtype=float), np.asarray(sd, dtype=float)
+    if np.any(sd < 0):
+        raise ValueError("sd must be non-negative")
+    gain = mean - best
+    with np.errstate(divide="ignore", invalid="ignore"):  # sd = 0 is handled below
+        z = gain / sd
+        ei = gain * norm.cdf(z) + sd * norm.pdf(z)
+    return np.where(sd > 0, ei, np.maximum(gain, 0.0))
 
 
 def score_candidates(gp, cand: pd.DataFrame, best: float) -> pd.DataFrame:
