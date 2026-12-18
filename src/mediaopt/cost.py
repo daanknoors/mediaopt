@@ -29,8 +29,7 @@ COEF = pd.Series(
 BASE_COST = 0.021  # DMEM base present in every medium
 
 # Commercial baseline: DMEM + 10 % FBS (Table 3), converted to the scaled 0-1 units.
-_baseline_conc = pd.Series(0.0, index=COLS)
-_baseline_conc[["Glu", "Gluta", "FBS"]] = [4.50, 0.43, 10.0]
+_baseline_conc = pd.Series({"Glu": 4.50, "Gluta": 0.43, "FBS": 10.0}).reindex(COLS, fill_value=0.0)
 BASELINE = (_baseline_conc / MAX_CONC).to_frame("baseline").T
 
 

@@ -1,13 +1,14 @@
 """Candidate recipes and how promising each one is (Expected Improvement)."""
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy.stats import norm, qmc
 from sklearn.gaussian_process import GaussianProcessRegressor
 
 from .cost import BASELINE, media_cost
 from .data import COLS
-from .model import fit, make_gp, predict
+from .model import FloatArray, fit, make_gp, predict
 
 
 def sample_candidates(
@@ -34,7 +35,7 @@ def sample_candidates(
     return cand[media_cost(cand) <= ceiling].reset_index(drop=True)
 
 
-def best_so_far(gp, df: pd.DataFrame, ceiling: float) -> float:
+def best_so_far(gp: GaussianProcessRegressor, df: pd.DataFrame, ceiling: float) -> float:
     """The model's estimate of the best recipe tested so far (within the ceiling).
 
     We use the model's estimate rather than the raw measurement, so a lucky measurement
@@ -44,7 +45,7 @@ def best_so_far(gp, df: pd.DataFrame, ceiling: float) -> float:
     return float(predict(gp, tested)[0].max())
 
 
-def expected_improvement(mean, sd, best):
+def expected_improvement(mean: npt.ArrayLike, sd: npt.ArrayLike, best: float) -> FloatArray:
     """Average amount by which a recipe beats `best`, counting only gains (zero if worse).
 
     sd = 0 means the model is certain: the gain is then simply max(mean - best, 0).
@@ -55,11 +56,11 @@ def expected_improvement(mean, sd, best):
     gain = mean - best
     with np.errstate(divide="ignore", invalid="ignore"):  # sd = 0 is handled below
         z = gain / sd
-        ei = gain * norm.cdf(z) + sd * norm.pdf(z)
+        ei: FloatArray = gain * norm.cdf(z) + sd * norm.pdf(z)
     return np.where(sd > 0, ei, np.maximum(gain, 0.0))
 
 
-def score_candidates(gp, cand: pd.DataFrame, best: float) -> pd.DataFrame:
+def score_candidates(gp: GaussianProcessRegressor, cand: pd.DataFrame, best: float) -> pd.DataFrame:
     """Add predicted mean, uncertainty and Expected Improvement to each candidate."""
     mean, sd = predict(gp, cand)
     # predict() includes measurement noise; we want uncertainty about the TRUE growth, so remove it
@@ -67,7 +68,7 @@ def score_candidates(gp, cand: pd.DataFrame, best: float) -> pd.DataFrame:
     return cand.assign(mean=mean, sd=sd, ei=expected_improvement(mean, sd, best))
 
 
-def _pretend_measured(gp, x, value):
+def _pretend_measured(gp: GaussianProcessRegressor, x: FloatArray, value: float) -> GaussianProcessRegressor:
     """Copy of the GP that 'knows' recipe x gave `value` (settings kept fixed).
 
     Used to build a batch: after picking a recipe we pretend it was measured at its predicted value,
@@ -79,25 +80,29 @@ def _pretend_measured(gp, x, value):
     return GaussianProcessRegressor(gp.kernel_, alpha=alpha, optimizer=None).fit(X, y)
 
 
-def select_batch(gp, cand: pd.DataFrame, best: float, n_exploit: int = 3, n_explore: int = 1) -> pd.DataFrame:
+def select_batch(
+    gp: GaussianProcessRegressor, cand: pd.DataFrame, best: float, n_exploit: int = 3, n_explore: int = 1
+) -> pd.DataFrame:
     """Pick n_exploit recipes by highest Expected Improvement, then n_explore by highest uncertainty
     among recipes predicted at least average (mean >= 0; y is standardised, so 0 = average recipe).
     Picks are made one at a time."""
-    picks = []
+    picks: list[pd.Series] = []
     for role in ["exploit"] * n_exploit + ["explore"] * n_explore:
         scored = score_candidates(gp, cand, best).drop(index=[p.name for p in picks])
         if role == "exploit":
-            pick = scored.loc[scored.ei.idxmax()]
+            pick = scored.iloc[int(scored.ei.to_numpy().argmax())]
         else:
             not_poor = scored[scored["mean"] >= 0]
-            pick = not_poor.loc[not_poor.sd.idxmax()]
+            pick = not_poor.iloc[int(not_poor.sd.to_numpy().argmax())]
         picks.append(pick.copy())
         picks[-1]["role"] = role
-        gp = _pretend_measured(gp, pick[COLS].to_numpy(float)[None, :], pick["mean"])
+        gp = _pretend_measured(gp, pick[COLS].to_numpy(float)[None, :], float(pick["mean"]))
     return pd.DataFrame(picks)
 
 
-def recommend(df: pd.DataFrame, ceiling: float, n_exploit: int = 3, n_explore: int = 1, seed: int = 0):
+def recommend(
+    df: pd.DataFrame, ceiling: float, n_exploit: int = 3, n_explore: int = 1, seed: int = 0
+) -> tuple[pd.DataFrame, float]:
     """Full pipeline: fit the GP, generate candidates, pick the batch, add the benchmark.
 
     Returns the batch (with predictions, 90 % intervals, cost) and the bar to beat.

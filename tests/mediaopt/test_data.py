@@ -1,10 +1,12 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
 from mediaopt import data
 
 
-def test_load_recipes_keeps_only_passage2_rows(tmp_path, monkeypatch):
+def test_load_recipes_keeps_only_passage2_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # 1. Point the module at an empty temp folder instead of data/cosenza2022/raw,
     #    and break the download URL: if the files aren't found, the test fails loudly
     #    instead of silently downloading the real data.
