@@ -17,6 +17,17 @@
         "editor.formatOnSave": true,
         "editor.defaultFormatter": "vscode.json-language-features"
     },
+    "[git-commit]": {
+        "editor.rulers": [
+            50,
+            72
+        ],
+        "rewrap.wrappingColumn": 72,
+        "rewrap.autoWrap.enabled": true
+    },
+    "git.inputValidation": true,
+    "git.inputValidationSubjectLength": 50,
+    "git.inputValidationLength": 72,
     "python.testing.pytestArgs": [
         "tests"
     ],
