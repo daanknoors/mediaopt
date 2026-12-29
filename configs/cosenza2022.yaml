@@ -1,0 +1,111 @@
+name: cosenza2022
+loader: cosenza2022  # which loader function turns the raw files into the standard table
+
+source:
+  url: "https://raw.githubusercontent.com/ZacharyCosenza/GradStuff_Cosenza/18e1173b8370a3981e4ee945028cb939465d8011/DBO_Data/"
+  data_dir: "data/cosenza2022/raw"
+  files:  # neither file has a header row
+    inputs:
+      name: BO_data.txt
+      columns: [components, assay]  # the 14 components (in the order listed below), then the assay code
+    outputs:
+      name: BO_outputs.txt
+      columns: [y, y_var]
+  filter:  # keep only these rows
+    column: assay
+    value: 0  # 0 = Passage-2 cell count (the expensive, reliable assay)
+
+outcome: y  # what to maximise
+noise: y_var  # replicate variance of the outcome (optional)
+
+base_cost: 0.021  # DMEM base present in every medium
+baseline:  # commercial benchmark: DMEM + 10 % FBS (Table 3), in lab units; other components are 0
+  Glu: 4.50
+  Gluta: 0.43
+  FBS: 10.0
+
+components:  # file column order = Table 1 order
+  - name: T
+    full_name: Transferrin
+    min: 0.0
+    max: 0.026
+    unit: "mg/ml"
+    cost_coef: 0.00653
+  - name: I
+    full_name: Insulin
+    min: 0.0
+    max: 0.035
+    unit: "mg/ml"
+    cost_coef: 0.0143
+  - name: SS
+    full_name: Sodium selenite
+    min: 0.0
+    max: 1.75e-05
+    unit: "mg/ml"
+    cost_coef: 6.4e-09
+  - name: AA
+    full_name: Ascorbic acid
+    min: 0.0
+    max: 0.00875
+    unit: "mg/ml"
+    cost_coef: 9.8e-06
+  - name: Glu
+    full_name: Glucose
+    min: 0.0
+    max: 15.75
+    unit: "mg/ml"
+    cost_coef: 0.2
+  - name: Gluta
+    full_name: Glutamine
+    min: 0.0
+    max: 1.519
+    unit: "mg/ml"
+    cost_coef: 0.0209
+  - name: Albu
+    full_name: Albumin
+    min: 0.0
+    max: 1.4
+    unit: "mg/ml"
+    cost_coef: 4.94
+  - name: FBS
+    full_name: Fetal bovine serum
+    min: 0.0
+    max: 17.5
+    unit: "% v/v"
+    cost_coef: 14.0
+  - name: H
+    full_name: Hydrocortisone
+    min: 0.0
+    max: 1.75e-05
+    unit: "mg/ml"
+    cost_coef: 1.1e-05
+  - name: D
+    full_name: Dexamethasone
+    min: 0.0
+    max: 0.0007
+    unit: "mg/ml"
+    cost_coef: 0.0072
+  - name: P
+    full_name: Progesterone
+    min: 0.0
+    max: 1.75e-05
+    unit: "mg/ml"
+    cost_coef: 4.0e-07
+  - name: Esd
+    full_name: Estradiol
+    min: 0.0
+    max: 8.75e-06
+    unit: "mg/ml"
+    cost_coef: 1.6e-06
+  - name: Ethan
+    full_name: Ethanolamine
+    min: 0.0
+    max: 0.00665
+    unit: "mg/ml"
+    cost_coef: 6.1e-06
+  - name: Glutath
+    full_name: Glutathione
+    min: 0.0
+    max: 0.0035
+    unit: "mg/ml"
+    cost_coef: 0.0006
