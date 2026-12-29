@@ -5,15 +5,22 @@ The published files have no column names. Inputs are the 14 components scaled to
 (mean 0, sd 1): higher = more cells, but original units are lost.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
+import yaml
+
+from .config import DatasetConfig
+
+ROOT = Path(__file__).resolve().parents[2]  # repo root: src/mediaopt/data.py -> ../..
+CONFIG_DIR = ROOT / "configs"
 
 URL = (
     "https://raw.githubusercontent.com/ZacharyCosenza/GradStuff_Cosenza/"
     "18e1173b8370a3981e4ee945028cb939465d8011/DBO_Data/"
 )  # pinned version
-DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "cosenza2022" / "raw"
+DATA_DIR = ROOT / "data" / "cosenza2022" / "raw"
 
 # Column order of the file = Table 1 order: (abbreviation, name, max concentration, unit)
 COMPONENTS = [
@@ -36,12 +43,12 @@ COLS = [c[0] for c in COMPONENTS]
 MAX_CONC = pd.Series({c[0]: c[2] for c in COMPONENTS})
 
 
-def _read(name: str) -> pd.DataFrame:
-    """Read a file from the local cache, downloading it the first time."""
-    path = DATA_DIR / name
+def _read(url: str, data_dir: Path, name: str) -> pd.DataFrame:
+    """Read a headerless tab-separated file from data_dir, downloading it from url the first time."""
+    path = data_dir / name
     if not path.exists():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        pd.read_csv(URL + name, sep="\t", header=None).to_csv(path, sep="\t", header=False, index=False)
+        data_dir.mkdir(parents=True, exist_ok=True)
+        pd.read_csv(url + name, sep="\t", header=None).to_csv(path, sep="\t", header=False, index=False)
     return pd.read_csv(path, sep="\t", header=None)
 
 
@@ -50,7 +57,7 @@ def load_recipes() -> pd.DataFrame:
 
     Columns: the 14 scaled components, y (cell count, standardised), y_var (replicate variance).
     """
-    X, Y = _read("BO_data.txt"), _read("BO_outputs.txt")
+    X, Y = _read(URL, DATA_DIR, "BO_data.txt"), _read(URL, DATA_DIR, "BO_outputs.txt")
     df = X.iloc[:, :14].set_axis(COLS, axis=1)
     df["y"], df["y_var"] = Y[0], Y[1]
     is_passage2 = X[14] == 0  # last column = assay code; 0 = Passage-2 count
@@ -60,3 +67,41 @@ def load_recipes() -> pd.DataFrame:
 def to_concentration(df: pd.DataFrame) -> pd.DataFrame:
     """Scaled 0-1 values -> lab units (Table 1)."""
     return df[COLS] * MAX_CONC
+
+
+def load_config(path: Path) -> DatasetConfig:
+    """Read a dataset config (YAML) and check it against DatasetConfig."""
+    with open(path) as f:
+        return DatasetConfig.model_validate(yaml.safe_load(f))
+
+
+def _load_cosenza2022(config: DatasetConfig) -> pd.DataFrame:
+    """Cosenza et al. (2022): headerless input and output files, components published as 0-1."""
+    source, names = config.source, config.names
+
+    tables = []
+    for role in ["inputs", "outputs"]:
+        file = source.files[role]
+        columns: list[str] = []
+        for col in file.columns:  # "components" stands for all component names, in config order
+            columns += names if col == "components" else [col]
+        tables.append(_read(source.url, ROOT / source.data_dir, file.name).set_axis(columns, axis=1))
+    df = pd.concat(tables, axis=1)
+
+    if source.filter:
+        df = df[df[source.filter.column] == source.filter.value]
+    output_cols = [*names, config.outcome] + ([config.noise] if config.noise else [])
+    df = df[output_cols].reset_index(drop=True)
+    max_conc = pd.Series({c.name: c.max for c in config.components})
+    df[names] = df[names] * max_conc  # published as fraction of max -> lab units
+    return df
+
+
+LOADERS: dict[str, Callable[[DatasetConfig], pd.DataFrame]] = {
+    "cosenza2022": _load_cosenza2022,
+}
+
+
+def load_dataset(config: DatasetConfig) -> pd.DataFrame:
+    """Raw files -> recipe table in lab units, using the loader named in the config."""
+    return LOADERS[config.loader](config)
